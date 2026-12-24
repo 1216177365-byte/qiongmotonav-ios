@@ -1,0 +1,61 @@
+name: ipa-build2
+
+# 在 GitHub 的 macOS Runner 上编译出【未签名 IPA】（Payload/QiongMoNav.app → .ipa）
+# 产物：Actions → 本次运行 → Artifacts → QiongMoNav-unsigned-ipa → 解压得到 QiongMoNav-unsigned.ipa
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 还原地图数据
+        run: |
+          if [ -f mapdata/graph.bin.part1 ]; then cat mapdata/graph.bin.part1 mapdata/graph.bin.part2 > app/data/graph.bin; fi
+          ls -lh app/data/graph.bin
+
+      - name: 同步 Web 资源进工程
+        run: |
+          rm -rf ios/QiongMoNav/Web
+          mkdir -p ios/QiongMoNav/Web
+          cp -R app/. ios/QiongMoNav/Web/
+          ls -lh ios/QiongMoNav/Web/data
+
+      - name: 环境信息
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project ios/QiongMoNav.xcodeproj || true
+
+      - name: 编译（关闭签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/QiongMoNav.xcodeproj \
+            -target QiongMoNav \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/dd \
+            CONFIGURATION_BUILD_DIR="$PWD/build/out" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tail -80
+          ls -la build/out
+
+      - name: 打包未签名 IPA
+        run: |
+          cd build
+          mkdir -p Payload
+          cp -R out/QiongMoNav.app Payload/
+          zip -qry QiongMoNav-unsigned.ipa Payload
+          ls -lh QiongMoNav-unsigned.ipa
+          unzip -l QiongMoNav-unsigned.ipa | head -20
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/QiongMoNav.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/QiongMoNav.app/Info.plist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QiongMoNav-unsigned-ipa
+          path: build/QiongMoNav-unsigned.ipa
+          if-no-files-found: error
