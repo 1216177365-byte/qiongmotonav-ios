@@ -1,0 +1,32 @@
+name: QiongMoNav
+options:
+  bundleIdPrefix: com.qiongmoto
+  deploymentTarget:
+    iOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+targets:
+  QiongMoNav:
+    type: application
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: QiongMoNav
+        excludes:
+          - "Info.plist"
+          - "Web"
+      - path: QiongMoNav/Web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.qiongmoto.nav
+        INFOPLIST_FILE: QiongMoNav/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""

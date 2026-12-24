@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>琼摩导航 · 海南摩托车全域路网</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<!-- 顶栏 -->
+<div id="topbar">
+  <button id="btnBack" class="tap" title="返回">‹</button>
+  <input id="searchInput" type="search" placeholder="搜索目的地 / 长按地图选点" autocomplete="off">
+  <button id="btnLocate" class="tap" title="定位">◎</button>
+</div>
+<div id="searchResults" class="panel hidden"></div>
+
+<!-- 右侧按钮 -->
+<div id="sideBtns">
+  <button id="btnLayers" class="tap">图层</button>
+  <button id="btnSettings" class="tap">设置</button>
+  <button id="btnSaved" class="tap">收藏</button>
+</div>
+
+<!-- 底部路线卡 -->
+<div id="routeCard" class="card hidden">
+  <div class="row seg" id="modeSeg">
+    <button data-mode="moto" class="active">🏍 摩托车</button>
+    <button data-mode="car">🚗 汽车</button>
+  </div>
+  <div class="row pos">
+    <div class="dot dot-a">起</div>
+    <div class="posText" id="fromText">我的位置</div>
+  </div>
+  <div class="row pos">
+    <div class="dot dot-b">终</div>
+    <div class="posText" id="toText">未选择目的地</div>
+    <button id="btnSwap" class="mini tap">⇅</button>
+  </div>
+  <div id="routeSummary" class="summary hidden">
+    <div class="big"><span id="sumDist">--</span><span id="sumTime" class="sub">--</span></div>
+    <div id="sumNotes" class="notes"></div>
+    <div class="actions">
+      <button id="btnStartNav" class="primary tap">开始导航</button>
+      <button id="btnPreview" class="ghost tap">详情</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导航 HUD -->
+<div id="hud" class="hidden">
+  <div id="turnCard" class="card">
+    <div class="turnIcon" id="turnIcon">↗</div>
+    <div class="turnText">
+      <div class="turnDist" id="turnDist">--</div>
+      <div class="turnRoad" id="turnRoad">--</div>
+    </div>
+  </div>
+  <div id="alertBanner" class="hidden"></div>
+  <div id="navBottom" class="card">
+    <div class="navStat"><b id="statSpeed">0</b><small>km/h</small></div>
+    <div class="navStat"><b id="statRemain">--</b><small>剩余</small></div>
+    <div class="navStat"><b id="statEta">--</b><small>预计到达</small></div>
+    <button id="btnStopNav" class="danger tap">结束</button>
+  </div>
+</div>
+
+<!-- 面板：设置 -->
+<div id="settingsPanel" class="sheet hidden">
+  <div class="sheetHead"><span>设置</span><button class="close tap">✕</button></div>
+  <div class="sheetBody">
+    <div class="item"><div><b>避开禁摩区</b><small>路线优先绕开海口城区禁摩范围</small></div><label class="sw"><input type="checkbox" id="setAvoidZone" checked><i></i></label></div>
+    <div class="item"><div><b>避开高架 / 快速路桥</b><small>摩托车模式强制规避高架、立交上层</small></div><label class="sw"><input type="checkbox" id="setAvoidElev" checked><i></i></label></div>
+    <div class="item"><div><b>避开禁摩抓拍点</b><small>路线绕开已标记的禁摩摄像头 300 米范围</small></div><label class="sw"><input type="checkbox" id="setAvoidCam" checked><i></i></label></div>
+    <div class="item"><div><b>语音播报</b><small>转弯、禁摩区、抓拍点提醒</small></div><label class="sw"><input type="checkbox" id="setVoice" checked><i></i></label></div>
+    <div class="item"><div><b>允许上高速（不推荐）</b><small>海南高速禁摩，默认关闭</small></div><label class="sw"><input type="checkbox" id="setMotorway"><i></i></label></div>
+    <div class="item"><div><b>离线路网优先</b><small>先用内置全岛路网算路，失败再联网</small></div><label class="sw"><input type="checkbox" id="setOffline" checked><i></i></label></div>
+    <div class="item col"><b>底图</b>
+      <div class="seg small" id="tileSeg">
+        <button data-tile="amap" class="active">高德矢量</button>
+        <button data-tile="amapSat">高德卫星</button>
+        <button data-tile="osm">OSM</button>
+        <button data-tile="esri">Esri 影像</button>
+      </div>
+      <small id="tileNote">高德底图使用 GCJ-02 坐标，App 内部已自动纠偏</small>
+    </div>
+    <div class="item col"><b>数据</b>
+      <div class="kv">离线路网：<span id="graphInfo">未加载</span></div>
+      <div class="kv">禁摩区：<span id="zoneInfo">--</span></div>
+      <div class="kv">抓拍点：<span id="camInfo">--</span></div>
+      <div class="rowbtns">
+        <button id="btnAddCam" class="ghost tap">在当前位置标记抓拍点</button>
+        <button id="btnExport" class="ghost tap">导出数据</button>
+      </div>
+      <small>抓拍点数据可自行增删：导航中看到禁摩摄像头，点按钮即可记录坐标。</small>
+    </div>
+  </div>
+</div>
+
+<!-- 面板：图层 -->
+<div id="layersPanel" class="sheet hidden">
+  <div class="sheetHead"><span>图层</span><button class="close tap">✕</button></div>
+  <div class="sheetBody">
+    <div class="item"><div><b>海口禁摩区</b><small>淡红色覆盖区域</small></div><label class="sw"><input type="checkbox" id="layZone" checked><i></i></label></div>
+    <div class="item"><div><b>禁摩抓拍点</b></div><label class="sw"><input type="checkbox" id="layCam" checked><i></i></label></div>
+    <div class="item"><div><b>路网等级着色</b><small>显示高速/主干/乡道/山路</small></div><label class="sw"><input type="checkbox" id="layRoads"><i></i></label></div>
+    <div class="item"><div><b>路况上报点</b><small>施工、塌方、限行标记</small></div><label class="sw"><input type="checkbox" id="layHazard" checked><i></i></label></div>
+  </div>
+</div>
+
+<!-- 面板：收藏 -->
+<div id="savedPanel" class="sheet hidden">
+  <div class="sheetHead"><span>收藏 / 常用地点</span><button class="close tap">✕</button></div>
+  <div class="sheetBody" id="savedList"></div>
+</div>
+
+<!-- 详情 -->
+<div id="detailPanel" class="sheet hidden">
+  <div class="sheetHead"><span>路线详情</span><button class="close tap">✕</button></div>
+  <div class="sheetBody" id="detailBody"></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="loading" class="hidden"><div class="spinner"></div><span id="loadingText">加载中…</span></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
