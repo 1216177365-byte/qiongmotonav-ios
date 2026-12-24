@@ -1,0 +1,36 @@
+workflows:
+  ios-unsigned-ipa:
+    name: QiongMoNav unsigned ipa
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "ios/QiongMoNav.xcodeproj"
+    scripts:
+      - name: Restore map data
+        script: |
+          if [ -f mapdata/graph.bin.part1 ]; then cat mapdata/graph.bin.part1 mapdata/graph.bin.part2 > app/data/graph.bin; fi
+          ls -lh app/data/graph.bin
+      - name: Sync web assets
+        script: |
+          rm -rf ios/QiongMoNav/Web
+          mkdir -p ios/QiongMoNav/Web
+          cp -R app/. ios/QiongMoNav/Web/
+      - name: Build unsigned ipa
+        script: |
+          set -o pipefail
+          xcodebuild -project "$XCODE_PROJECT" \
+            -target QiongMoNav \
+            -configuration Release \
+            -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$CM_BUILD_DIR/build/out" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tail -60
+          mkdir -p build/Payload
+          cp -R build/out/QiongMoNav.app build/Payload/
+          cd build
+          zip -qry QiongMoNav-unsigned.ipa Payload
+          ls -lh QiongMoNav-unsigned.ipa
+    artifacts:
+      - build/QiongMoNav-unsigned.ipa
