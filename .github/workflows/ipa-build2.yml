@@ -1,12 +1,18 @@
 name: ipa-build2
 
 # 在 GitHub 的 macOS Runner 上编译出【未签名 IPA】（Payload/QiongMoNav.app → .ipa）
-# 产物：Actions → 本次运行 → Artifacts → QiongMoNav-unsigned-ipa → 解压得到 QiongMoNav-unsigned.ipa
+# 产物：Actions → 本次运行 → Artifacts → QiongMoNav-unsigned-ipa-* → 解压得到 QiongMoNav-unsigned.ipa
+# 说明：2026-11 起 GitHub 托管 macOS 机容量紧张，排队 15 分钟拿不到机器会被取消，
+#      因此同一次运行开 6 个并行副本抢机器，任意一个成功即可。
 on:
   workflow_dispatch:
 
 jobs:
   ipa:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +60,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: QiongMoNav-unsigned-ipa
+          name: QiongMoNav-unsigned-ipa-${{ matrix.shard }}
           path: build/QiongMoNav-unsigned.ipa
           if-no-files-found: error
