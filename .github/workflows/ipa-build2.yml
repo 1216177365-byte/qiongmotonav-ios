@@ -4,8 +4,6 @@ name: ipa-build2
 # 产物：Actions → 本次运行 → Artifacts → QiongMoNav-unsigned-ipa → 解压得到 QiongMoNav-unsigned.ipa
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   ipa:
